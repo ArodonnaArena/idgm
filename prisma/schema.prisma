@@ -1,0 +1,398 @@
+// IDGM Universal — database schema (PostgreSQL: local `prisma dev`, Supabase in production)
+// Shop money is stored in kobo (whole numbers) to avoid rounding errors. Property prices are in naira,
+// because a house in kobo would not fit in a normal whole-number column.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Accounts (Better Auth tables + our fields) ─────────────────────────
+
+enum Role {
+  CUSTOMER
+  STAFF // products, orders, properties and messages
+  ADMIN // everything, including money, people and settings
+}
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  role  Role    @default(CUSTOMER)
+  phone String?
+
+  sessions  Session[]
+  accounts  Account[]
+  orders    Order[]
+  auditLogs AuditLog[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+/// Counters that limit sign-in attempts (Better Auth) and public forms (src/lib/limit.ts).
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// ───────────────────────── Shop ─────────────────────────
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  position    Int       @default(0)
+  products    Product[]
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  sku           String        @unique
+  name          String
+  unit          String? // what one item is: "25 kg bag", "Set of 24"
+  description   String        @default("")
+  priceKobo     Int
+  salePriceKobo Int?
+  saleEndsAt    DateTime? // empty = the sale runs until the sale price is removed
+  stock         Int           @default(0)
+  lowStockAt    Int           @default(5)
+  weightGrams   Int           @default(0) // used to work out delivery
+  status        ProductStatus @default(DRAFT)
+  featured      Boolean       @default(false)
+
+  categoryId String
+  category   Category       @relation(fields: [categoryId], references: [id])
+  images     ProductImage[]
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, categoryId])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  url       String
+  position  Int
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+enum CouponKind {
+  PERCENT
+  FIXED
+  FREE_DELIVERY
+}
+
+model Coupon {
+  id              String     @id @default(cuid())
+  code            String     @unique
+  kind            CouponKind
+  value           Int        @default(0) // percent, or kobo for FIXED
+  minSubtotalKobo Int        @default(0)
+  maxUses         Int?
+  endsAt          DateTime?
+  active          Boolean    @default(true)
+  orders          Order[]
+  createdAt       DateTime   @default(now())
+}
+
+/// Delivery price per state. States without a row use the "everywhere else" price in Settings.
+model DeliveryRate {
+  state   String @id
+  feeKobo Int
+  eta     String
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  SHIPPED // on its way, or ready to collect
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryMethod {
+  DELIVERY
+  PICKUP
+}
+
+model Order {
+  id     String      @id @default(cuid())
+  number String      @unique
+  /// Secret in the customer's order link, so people can order without an account.
+  key    String
+  status OrderStatus @default(AWAITING_PAYMENT)
+  /// Something a person must sort out, e.g. paid twice or sold out while paying.
+  attention String?
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name   String
+  email  String
+  phone  String
+
+  method  DeliveryMethod @default(DELIVERY)
+  address String?
+  city    String?
+  state   String?
+  note    String?
+
+  subtotalKobo Int
+  discountKobo Int     @default(0)
+  deliveryKobo Int     @default(0)
+  totalKobo    Int
+  couponId     String?
+  coupon       Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode   String?
+
+  items    OrderItem[]
+  payments Payment[]
+  events   OrderEvent[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  paidAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([email])
+}
+
+/// Name and price are copied here, so an order never changes when the product does.
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  sku       String
+  unit      String?
+  image     String?
+  priceKobo Int
+  quantity  Int
+  /// How many were really taken out of stock when payment arrived (put back if the order is cancelled).
+  taken     Int      @default(0)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+enum PaymentProvider {
+  PAYSTACK
+  BANK_TRANSFER
+}
+
+enum PaymentState {
+  PENDING
+  SUCCESS
+  FAILED
+  REJECTED
+  REFUNDED
+}
+
+model Payment {
+  id         String          @id @default(cuid())
+  /// Unique, so one receipt can never pay for two orders.
+  reference  String          @unique
+  provider   PaymentProvider
+  state      PaymentState    @default(PENDING)
+  amountKobo Int
+  currency   String          @default("NGN")
+  orderId    String
+  order      Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  proofKey   String?
+  /// Bank transfers: the customer's own bank reference, so a receipt is used only once.
+  bankRef    String?
+  senderName String?
+  note       String?
+  raw        Json?
+  verifiedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  @@index([state, provider])
+  @@index([orderId])
+  @@index([bankRef])
+}
+
+// ───────────────────────── Property ─────────────────────────
+
+enum ListingKind {
+  SALE
+  RENT
+}
+
+enum PropertyType {
+  HOUSE
+  APARTMENT
+  LAND
+  COMMERCIAL
+}
+
+enum PropertyStatus {
+  DRAFT
+  AVAILABLE
+  UNDER_OFFER
+  CLOSED // sold or let
+}
+
+model Property {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  description String         @default("")
+  listing     ListingKind
+  type        PropertyType
+  status      PropertyStatus @default(DRAFT)
+  featured    Boolean        @default(false)
+  priceNaira  Int? // empty = "Price on request"
+  rentPeriod  String? // "year" or "month", for rentals
+  area        String // neighbourhood; the exact address is shared when a viewing is booked
+  city        String
+  state       String
+  bedrooms    Int?
+  bathrooms   Int?
+  sizeSqm     Int?
+  features    String[]       @default([])
+  images      PropertyImage[]
+  enquiries   Enquiry[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, listing])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  url        String
+  position   Int
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, position])
+}
+
+// ───────────────────────── Messages and platform ─────────────────────────
+
+enum EnquiryKind {
+  GENERAL
+  WHOLESALE
+  PROPERTY
+}
+
+model Enquiry {
+  id         String      @id @default(cuid())
+  kind       EnquiryKind @default(GENERAL)
+  name       String
+  email      String
+  phone      String?
+  message    String
+  propertyId String?
+  property   Property?   @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  handledAt  DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@index([handledAt, createdAt])
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

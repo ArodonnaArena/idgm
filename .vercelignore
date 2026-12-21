@@ -1,0 +1,10 @@
+# Deploys made with the Vercel command-line tool must never include local settings or files.
+.env
+.env.*
+!.env.example
+.uploads
+.agents
+.claude
+.windsurf
+node_modules
+.next

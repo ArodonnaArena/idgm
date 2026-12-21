@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The site has one light look. This keeps the component library's "dark:" styles from ever switching on. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-leaf: var(--leaf);
+  --color-gold: var(--gold);
+  --color-clay: var(--clay);
+  --color-success: var(--success);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-barlow);
+  --font-heading: var(--font-barlow-condensed);
+  --font-script: var(--font-kaushan);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-gold-deep: var(--gold-deep);
+  --color-berry: var(--berry);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  /* IDGM brand, taken from the shop sign and the homepage reference:
+     sign green, deep forest green, sunflower yellow, and the red of the logo's leaves */
+  --brand: #005818;       /* top bar, buttons, headings */
+  --brand-deep: #013511;  /* hero shadow side, footer */
+  --leaf: #1f9a2c;        /* the bright green of the shop front */
+  --gold: #fad11a;        /* buttons and highlights */
+  --gold-deep: #e7a90e;   /* bottom of the gold buttons */
+  --berry: #d8283a;       /* logo leaves, cart count */
+  --ink: #0b3d17;         /* dark green text on white */
+  --clay: #c2410c;        /* warnings such as "Only 3 left" */
+
+  --background: #ffffff;
+  --foreground: #13281a;
+  --card: #ffffff;
+  --card-foreground: #13281a;
+  --popover: #ffffff;
+  --popover-foreground: #13281a;
+  --primary: #006a1f;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f5e9;
+  --secondary-foreground: #0b3d17;
+  --muted: #f2f7f2;
+  --muted-foreground: #4f6354;
+  --accent: #fff6cc;
+  --accent-foreground: #6b4e00;
+  --destructive: #c0262d;
+  --success: #15803d;
+  --border: #d9e7da;
+  --input: #bfd3c2;
+  --ring: #1f9a2c;
+  --radius: 0.5rem;
+  /* One soft lift for things that float above the page: menus, sticky bars, the chat button */
+  --shadow-float: 0 1px 2px rgb(1 53 17 / 0.08), 0 10px 28px -8px rgb(1 53 17 / 0.28);
+  --header-h: 5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    /* Anchors and focused fields land below the sticky header, not under it */
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+  }
+  /* Tailwind 4 dropped the pointer cursor on buttons; people expect it on anything they can press */
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, select, label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
+    cursor: pointer;
+  }
+  p, li, dd {
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1, h2, h3, h4 {
+    @apply font-heading tracking-normal text-balance;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--gold) 45%, transparent);
+  }
+}
+
+@layer components {
+  /* The sunflower-yellow button from the shop sign: a soft top-to-bottom gradient and a lift. */
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-b from-gold to-gold-deep px-7 font-heading text-lg font-bold text-brand-deep shadow-[0_3px_0_rgb(160_110_0/0.55),0_10px_22px_-8px_rgb(0_0_0/0.45)] transition-[transform,filter] outline-none hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 focus-visible:ring-4 focus-visible:ring-gold/50;
+  }
+  /* The deep green pill, used on light backgrounds and over photos. */
+  .btn-green {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-b from-[#0a7a26] to-brand px-6 font-heading text-lg font-bold text-white shadow-[0_8px_18px_-8px_rgb(0_0_0/0.5)] ring-1 ring-white/15 transition-[transform,filter] outline-none hover:-translate-y-0.5 hover:brightness-110 focus-visible:ring-4 focus-visible:ring-gold/60;
+  }
+}
+
+/* Long-form pages: policies, product and property descriptions */
+.prose-page :where(h2) { @apply mt-10 mb-3 text-xl font-bold; }
+.prose-page :where(p) { @apply my-3 leading-7; }
+.prose-page :where(ul) { @apply my-3 list-disc space-y-1.5 pl-6 leading-7; }
+.prose-page :where(a) { @apply text-primary underline underline-offset-4; }
+
+@media print {
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
