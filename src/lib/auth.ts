@@ -4,11 +4,11 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/lib/db";
 import { emails, sendLater } from "@/lib/email";
-import { appUrl } from "@/lib/app-url";
+import { appUrl, toOrigin } from "@/lib/app-url";
 
 export const auth = betterAuth({
   appName: "IDGM Universal",
-  baseURL: process.env.BETTER_AUTH_URL || appUrl,
+  baseURL: toOrigin(process.env.BETTER_AUTH_URL) ?? appUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   // Only BETTER_AUTH_URL is trusted by default, so in development signing up or logging in from this
   // computer's network address (http://192.168.x.x:3100, e.g. a phone on the same Wi-Fi) failed with
