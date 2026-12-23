@@ -68,10 +68,23 @@ export function ProductForm({ id, initial, categories }: { id: string | null; in
         <Field label="Warn me at" name="lowStockAt" type="number" min={0} required defaultValue={initial.lowStockAt} />
         <Field label="Weight of one (kg)" name="weightKg" type="number" min={0} step="any" required defaultValue={initial.weightKg} hint="Used for the delivery price." />
       </div>
-      <div className="grid items-end gap-5 sm:grid-cols-3">
-        <Field label="Show in the shop?" name="status"><select id="status" name="status" defaultValue={initial.status} className={selectClass}><option value="DRAFT">Draft (hidden)</option><option value="ACTIVE">On sale</option><option value="ARCHIVED">Archived (hidden)</option></select></Field>
-        <label className="flex h-10 items-center gap-2 sm:col-span-2"><input type="checkbox" name="featured" defaultChecked={initial.featured} className="size-5 accent-primary" /> Show it first on the home page</label>
-      </div>
+      <fieldset className="rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+        <legend className="px-1 font-semibold">Publish</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {([
+            ["ACTIVE", "Published", "On sale in the shop"],
+            ["DRAFT", "Draft", "Hidden; only staff can see it"],
+            ["ARCHIVED", "Archived", "Hidden; kept for old orders"],
+          ] as const).map(([value, title, note]) => (
+            <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-3 has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary/30">
+              <input type="radio" name="status" value={value} defaultChecked={initial.status === value} className="mt-1 size-4 accent-primary" />
+              <span><span className="block font-medium">{title}</span><span className="block text-sm text-muted-foreground">{note}</span></span>
+            </label>
+          ))}
+        </div>
+        <label className="mt-3 flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={initial.featured} className="size-5 accent-primary" /> Show it first on the home page</label>
+        <p className="mt-2 text-sm text-muted-foreground">A published product with 0 in stock shows as sold out.</p>
+      </fieldset>
       {error ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-destructive">{error}</p> : null}
       <Button type="submit" size="lg" disabled={pending || uploading}>{pending ? <Loader2Icon className="animate-spin" /> : null} Save product</Button>
     </form>
