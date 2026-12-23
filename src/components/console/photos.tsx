@@ -7,6 +7,25 @@ import { toast } from "sonner";
 import { requestPhotoUpload } from "@/lib/actions/admin-catalog";
 import { uploadFile } from "@/lib/upload-client";
 
+/**
+ * Redraws a photo before it is uploaded. Phone photos carry hidden details, often the GPS position where
+ * they were taken, which would give away a private property's location. Redrawing keeps only the picture.
+ * It also turns it the right way up and makes very large photos smaller.
+ */
+async function cleanPhoto(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.86));
+  if (!blob) throw new Error("This photo couldn't be read.");
+  return new File([blob], file.name.replace(/\.[^.]+$/, "") + (type === "image/png" ? ".png" : ".jpg"), { type });
+}
+
 /** `value` is what gets saved (an address or a new upload's key); `preview` is what is shown. */
 export type Photo = { value: string; preview: string };
 
@@ -18,7 +37,13 @@ export function Photos({ kind, photos, onChange, max, onBusy }: { kind: "product
     if (files && files.length > list.length) toast.info(`You can have up to ${max} photos.`);
     setBusy(list.length);
     onBusy(true);
-    for (const file of list) {
+    for (const original of list) {
+      const file = await cleanPhoto(original).catch(() => null);
+      if (!file) {
+        toast.error(`${original.name}: this photo couldn't be read. Try a JPG or PNG.`);
+        setBusy((n) => n - 1);
+        continue;
+      }
       const r = await uploadFile((f) => requestPhotoUpload(kind, f), file).catch(() => ({ ok: false as const, error: "The upload didn't go through." }));
       if (r.ok) onChange((p) => [...p, { value: r.key, preview: URL.createObjectURL(file) }]);
       else toast.error(`${file.name}: ${r.error}`);

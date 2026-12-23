@@ -334,6 +334,8 @@ model Property {
   area        String // neighbourhood; the exact address is shared when a viewing is booked
   city        String
   state       String
+  /// Private: the public site shows only the state, so the place can't be found and approached behind our back.
+  hideLocation Boolean       @default(false)
   bedrooms    Int?
   bathrooms   Int?
   sizeSqm     Int?

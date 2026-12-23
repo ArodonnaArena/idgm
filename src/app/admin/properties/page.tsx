@@ -35,7 +35,7 @@ export default async function AdminProperties({ searchParams }: PageProps<"/admi
             {rows.map((p) => (
               <li key={p.id} className="relative flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 hover:bg-muted/60">
                 <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-muted [&_svg]:size-6"><PropertyPhoto src={p.images[0]?.url} alt="" sizes="64px" /></div>
-                <div className="min-w-0 flex-1 basis-44"><Link href={`/admin/properties/${p.id}`} className="font-semibold after:absolute after:inset-0">{p.title}</Link><p className="text-sm text-muted-foreground">{listingLabel[p.listing]}, {p.area}, {p.city}</p></div>
+                <div className="min-w-0 flex-1 basis-44"><Link href={`/admin/properties/${p.id}`} className="font-semibold after:absolute after:inset-0">{p.title}</Link><p className="text-sm text-muted-foreground">{listingLabel[p.listing]}, {p.area}, {p.city}{p.hideLocation ? " · location private" : ""}</p></div>
                 <span className="text-sm">{p._count.enquiries} {p._count.enquiries === 1 ? "enquiry" : "enquiries"}</span>
                 <PropertyBadge status={p.status} /><span className="font-semibold tabular-nums">{formatPropertyPrice(p)}</span>
               </li>

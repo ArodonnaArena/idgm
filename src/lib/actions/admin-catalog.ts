@@ -241,6 +241,7 @@ const propertySchema = z.object({
   area: z.string().trim().min(2, "Enter the area.").max(100),
   city: z.string().trim().min(2, "Enter the town or city.").max(100),
   state: z.enum(states, { message: "Choose a state." }),
+  hideLocation: z.boolean(),
   bedrooms: optional(whole("Bedrooms", 100)),
   bathrooms: optional(whole("Bathrooms", 100)),
   sizeSqm: optional(whole("The size", 100_000_000)),
@@ -255,12 +256,19 @@ export async function saveProperty(id: string | null, input: z.input<typeof prop
     if (id && !before) throw new Stop("That property no longer exists.");
     const old = before?.images.map((i) => i.url) ?? [];
     const urls = await resolvePhotos("property", images, old, userId);
-    const data = { ...v, priceNaira: price, rentPeriod: v.listing === "RENT" ? rentPeriod : null };
+    const land = v.type === "LAND";
+    const data = { ...v, bedrooms: land ? null : v.bedrooms, bathrooms: land ? null : v.bathrooms, priceNaira: price, rentPeriod: v.listing === "RENT" ? rentPeriod : null };
+    // The web address is made from the title and the place. For a private listing, use the state, not the area.
+    const slugBase = `${v.title} ${v.hideLocation ? v.state : v.area}`;
+    const slugFree = async (s: string) => !!(await db.property.findFirst({ where: { slug: s, id: { not: before?.id ?? "" } }, select: { id: true } }));
+    // Made private later: give it a new address if the old one names the area or town.
+    const exposed = !!before && v.hideLocation && [v.area, v.city].some((w) => slugify(w) && before.slug.includes(slugify(w)));
+    const slug = !before || exposed ? await freeSlug(slugBase, slugFree) : undefined;
     const photos = { create: urls.map((url, position) => ({ url, position })) };
     const saved = await db.$transaction(async (t) => {
-      if (!before) return t.property.create({ data: { ...data, images: photos, slug: await freeSlug(`${v.title} ${v.area}`, async (s) => !!(await t.property.findUnique({ where: { slug: s }, select: { id: true } }))) } });
+      if (!before) return t.property.create({ data: { ...data, images: photos, slug: slug! } });
       await t.propertyImage.deleteMany({ where: { propertyId: before.id } });
-      return t.property.update({ where: { id: before.id }, data: { ...data, images: photos } });
+      return t.property.update({ where: { id: before.id }, data: { ...data, images: photos, ...(slug ? { slug } : {}) } });
     });
     await log(userId, before ? "property.updated" : "property.created", "property", saved.id, { name: saved.title });
     await removePhotos(old.filter((u) => !urls.includes(u)));

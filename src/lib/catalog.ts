@@ -71,22 +71,32 @@ export async function getProduct(slug: string) {
 }
 
 const propertyCard = {
-  id: true, slug: true, title: true, listing: true, type: true, status: true, priceNaira: true, rentPeriod: true, area: true, city: true, state: true, bedrooms: true, bathrooms: true, sizeSqm: true,
+  id: true, slug: true, title: true, listing: true, type: true, status: true, priceNaira: true, rentPeriod: true, area: true, city: true, state: true, hideLocation: true, bedrooms: true, bathrooms: true, sizeSqm: true,
   images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
 } satisfies Prisma.PropertySelect;
 export type PropertyCardData = Prisma.PropertyGetPayload<{ select: typeof propertyCard }>;
+/**
+ * What the public may see of a property. A private one loses its area and town here, so they are never
+ * sent to the browser at all. Land has no bedrooms or bathrooms.
+ */
+function forPublic<T extends { type: string; hideLocation: boolean; area: string; city: string; bedrooms: number | null; bathrooms: number | null }>(p: T): T {
+  const land = p.type === "LAND";
+  return { ...p, ...(p.hideLocation ? { area: "", city: "" } : {}), ...(land ? { bedrooms: null, bathrooms: null } : {}) };
+}
+
 const visible = { in: ["AVAILABLE", "UNDER_OFFER"] } satisfies Prisma.PropertyWhereInput["status"];
 
 export async function getProperties(f: { listing?: "SALE" | "RENT"; type?: "HOUSE" | "APARTMENT" | "LAND" | "COMMERCIAL"; state?: string; take?: number }) {
   "use cache";
   cacheLife("hours");
   cacheTag("properties");
-  return db.property.findMany({
+  const list = await db.property.findMany({
     where: { status: visible, listing: f.listing, type: f.type, state: f.state },
     orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
     take: f.take ?? 60,
     select: propertyCard,
   });
+  return list.map(forPublic);
 }
 
 export async function getPropertyStates() {
@@ -100,7 +110,8 @@ export async function getProperty(slug: string) {
   "use cache";
   cacheLife("hours");
   cacheTag("properties");
-  return db.property.findFirst({ where: { slug, status: visible }, include: { images: { orderBy: { position: "asc" }, select: { url: true } } } });
+  const p = await db.property.findFirst({ where: { slug, status: visible }, include: { images: { orderBy: { position: "asc" }, select: { url: true } } } });
+  return p && forPublic(p);
 }
 
 export async function getSitemapItems() {

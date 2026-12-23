@@ -27,7 +27,7 @@ export default async function AdminProperty({ params }: PageProps<"/admin/proper
         id={p?.id ?? null}
         initial={{
           title: p?.title ?? "", description: p?.description ?? "", listing: p?.listing ?? "SALE", type: p?.type ?? "HOUSE", status: p?.status ?? "DRAFT", featured: p?.featured ?? false, price: t(p?.priceNaira), rentPeriod: p?.rentPeriod ?? "year",
-          area: p?.area ?? "", city: p?.city ?? "", state: p?.state ?? "", bedrooms: t(p?.bedrooms), bathrooms: t(p?.bathrooms), sizeSqm: t(p?.sizeSqm), features: p?.features.join("\n") ?? "", images: p?.images.map((i) => i.url) ?? [],
+          area: p?.area ?? "", city: p?.city ?? "", state: p?.state ?? "", hideLocation: p?.hideLocation ?? false, bedrooms: t(p?.bedrooms), bathrooms: t(p?.bathrooms), sizeSqm: t(p?.sizeSqm), features: p?.features.join("\n") ?? "", images: p?.images.map((i) => i.url) ?? [],
         }}
       />
       {p ? <div className="mt-10 border-t pt-5"><ActionButton variant="destructive" action={deleteProperty.bind(null, p.id)} confirm={{ title: `Delete ${p.title}?`, body: "Messages about it are kept. This can't be undone.", confirmLabel: "Delete", destructive: true }}>Delete this property</ActionButton></div> : null}

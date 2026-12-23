@@ -2,12 +2,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { BathIcon, BedDoubleIcon, BuildingIcon, MapPinIcon, RulerIcon } from "lucide-react";
 import type { PropertyCardData } from "@/lib/catalog";
+import { stateLabel } from "@/lib/company";
 import { formatPropertyPrice, listingLabel, propertyTypeLabel } from "@/lib/format";
 
 /** "House · 4 bedrooms · 3 bathrooms · 450 m²" */
 export function propertyFacts(p: { type: PropertyCardData["type"]; bedrooms: number | null; bathrooms: number | null; sizeSqm: number | null }) {
   const n = (x: number | null, w: string) => (x ? `${x} ${w}${x === 1 ? "" : "s"}` : null);
   return [propertyTypeLabel[p.type], n(p.bedrooms, "bedroom"), n(p.bathrooms, "bathroom"), p.sizeSqm ? `${p.sizeSqm.toLocaleString("en-NG")} m²` : null].filter(Boolean).join(" · ");
+}
+
+/** "Benue State" for a private listing, otherwise "Area, Town" (and the state when asked for). */
+export function placeLine(p: { hideLocation: boolean; area: string; city: string; state: string }, withState = false) {
+  const state = p.state === "FCT" ? stateLabel(p.state) : `${p.state} State`;
+  if (p.hideLocation) return state;
+  return [...new Set([p.area, p.city, ...(withState ? [stateLabel(p.state)] : [])])].join(", ");
 }
 
 export function PropertyPhoto({ src, alt, sizes, priority }: { src?: string; alt: string; sizes: string; priority?: boolean }) {
@@ -33,7 +41,7 @@ export function PropertyCard({ p }: { p: PropertyCardData }) {
       <h3 className="mt-1 font-sans text-base font-semibold tracking-normal">
         <Link href={`/properties/${p.slug}`} className="underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring">{p.title}</Link>
       </h3>
-      <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground"><MapPinIcon className="size-3.5" aria-hidden />{p.area}, {p.city}</p>
+      <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground"><MapPinIcon className="size-3.5" aria-hidden />{placeLine(p)}{p.hideLocation ? " · exact location on request" : ""}</p>
       {facts.length ? (
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-sm text-foreground/80">
           {facts.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-1.5"><Icon className="size-4 text-leaf" aria-hidden />{text}</li>)}
