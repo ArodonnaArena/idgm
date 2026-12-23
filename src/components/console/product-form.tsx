@@ -73,7 +73,7 @@ export function ProductForm({ id, initial, categories }: { id: string | null; in
         <div className="grid gap-2 sm:grid-cols-3">
           {([
             ["ACTIVE", "Published", "On sale in the shop"],
-            ["DRAFT", "Draft", "Hidden; only staff can see it"],
+            ["DRAFT", "Draft", "Hidden; only managers and admins see it"],
             ["ARCHIVED", "Archived", "Hidden; kept for old orders"],
           ] as const).map(([value, title, note]) => (
             <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-3 has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary/30">

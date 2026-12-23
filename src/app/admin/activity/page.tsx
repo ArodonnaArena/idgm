@@ -16,11 +16,14 @@ const words: Record<string, string> = {
   "property.created": "added a property", "property.updated": "changed a property", "property.deleted": "deleted a property", "user.role": "changed a role", "settings.updated": "changed settings",
 };
 
+/** Role names as people read them: STAFF is called a shop manager on the site. */
+const roleWord = (r: string) => (r === "STAFF" ? "shop manager" : r.toLowerCase());
+
 function describe(d: unknown) {
   if (!d || typeof d !== "object") return "";
   const v = d as Record<string, unknown>;
   const s = (k: string) => (typeof v[k] === "string" ? (v[k] as string) : "");
-  return [s("name"), s("order"), s("reference"), s("to") && `${s("from").toLowerCase() || "none"} to ${s("to").toLowerCase()}`, s("reason") && `“${s("reason")}”`].filter(Boolean).join(", ");
+  return [s("name"), s("order"), s("reference"), s("to") && `${roleWord(s("from")) || "none"} to ${roleWord(s("to"))}`, s("reason") && `“${s("reason")}”`].filter(Boolean).join(", ");
 }
 
 export default async function AdminActivity({ searchParams }: PageProps<"/admin/activity">) {

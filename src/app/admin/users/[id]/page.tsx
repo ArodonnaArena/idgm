@@ -12,7 +12,7 @@ import { requireRole } from "@/lib/session";
 export const metadata: Metadata = { title: "Person" };
 const roles = {
   CUSTOMER: { label: "Make customer", help: "They lose access to the admin area. Their orders stay." },
-  STAFF: { label: "Make staff", help: "They can manage products, orders, property and messages, but not payments, people or settings." },
+  STAFF: { label: "Make shop manager", help: "They can add and manage products, orders, property and messages, but not payments, people or settings." },
   ADMIN: { label: "Make admin", help: "They get full control, including payments, people and bank details. Only do this for someone you trust completely." },
 } as const;
 

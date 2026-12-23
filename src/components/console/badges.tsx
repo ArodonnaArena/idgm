@@ -38,6 +38,6 @@ export function PropertyBadge({ status }: { status: keyof typeof propertyStatusL
 }
 
 export function RoleBadge({ role }: { role: "CUSTOMER" | "STAFF" | "ADMIN" }) {
-  const map = { CUSTOMER: ["grey", "Customer"], STAFF: ["green", "Staff"], ADMIN: ["ink", "Admin"] } as const;
+  const map = { CUSTOMER: ["grey", "Customer"], STAFF: ["green", "Shop manager"], ADMIN: ["ink", "Admin"] } as const;
   return <Tone tone={map[role][0]}>{map[role][1]}</Tone>;
 }

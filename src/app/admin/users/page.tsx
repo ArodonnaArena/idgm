@@ -22,8 +22,8 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
   const [rows, total] = await Promise.all([db.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * SIZE, take: SIZE, select: { id: true, name: true, email: true, role: true, createdAt: true, _count: { select: { orders: true } } } }), db.user.count({ where })]);
   return (
     <>
-      <PageHeader title="People" description="Everyone with an account. Open someone to make them staff or an admin." />
-      <Filters path="/admin/users" q={q} param="role" value={role ?? ""} placeholder="Search by name or email" options={[["", "Everyone"], ["CUSTOMER", "Customers"], ["STAFF", "Staff"], ["ADMIN", "Admins"]]} />
+      <PageHeader title="People" description="Everyone with an account. Open someone to make them a shop manager or an admin." />
+      <Filters path="/admin/users" q={q} param="role" value={role ?? ""} placeholder="Search by name or email" options={[["", "Everyone"], ["CUSTOMER", "Customers"], ["STAFF", "Shop managers"], ["ADMIN", "Admins"]]} />
       {rows.length ? (
         <>
           <ul className="divide-y rounded-lg border">
