@@ -26,7 +26,7 @@ export async function SiteHeader() {
     <>
       {/* The green strip above the header, with the company's promise on each side. */}
       <div className="bg-brand text-white print:hidden">
-        <div className="mx-auto flex h-10 max-w-7xl items-center justify-between gap-4 px-4 text-[13.5px] sm:px-6">
+        <div className="mx-auto flex h-10 max-w-7xl items-center 2xl:max-w-[100rem] justify-between gap-4 px-4 text-[13.5px] sm:px-6">
           <p className="flex items-center gap-2.5 truncate font-medium">
             <TruckIcon className="size-5 shrink-0 text-gold" aria-hidden />
             <span className="truncate">Quality Products. Competitive Prices. Reliable Delivery.</span>
@@ -46,7 +46,7 @@ export async function SiteHeader() {
         </div>
       </div>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-white/95 shadow-[0_6px_18px_-14px_rgb(1_53_17/0.5)] backdrop-blur supports-[backdrop-filter]:bg-white/90 print:hidden">
-        <div className="mx-auto flex h-(--header-h) max-w-7xl items-center gap-2 px-4 sm:px-6">
+        <div className="mx-auto flex h-(--header-h) max-w-7xl items-center gap-1 px-4 sm:gap-2 2xl:max-w-[100rem] sm:px-6">
           <Suspense fallback={<span className="-ml-2 size-11 xl:hidden" aria-hidden />}>
             <MobileNav items={[...navItems, { href: "/track", label: "Find my order" }]} contact={contact} />
           </Suspense>
